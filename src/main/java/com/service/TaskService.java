@@ -1,65 +1,73 @@
 package com.service;
 
 import java.security.Principal;
-import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.dto.request.TaskRequest;
+import com.dto.response.TaskResponse;
 import com.model.Task;
+import com.model.User;
 import com.repository.TaskRepository;
-import com.repository.UserRepo;
+import com.util.Util;
 
 @Service
 public class TaskService {
 
-    UserRepo userRepo;
-    private TaskRepository taskRepository;
+    private final TaskRepository taskRepository;
+    private final Util util;
 
-    public TaskService(UserRepo userRepo, TaskRepository taskRepository) {
-        this.userRepo = userRepo;
+    Logger log = LoggerFactory.getLogger(TaskService.class);
+
+    public TaskService(TaskRepository taskRepository, Util util) {
         this.taskRepository = taskRepository;
+        this.util = util;
     }
 
-    public Task createTask(Task task, Principal principal) {
-        String userId = userRepo.findByUsername(principal.getName()).getId();
-        task.setUserId(userId);
-        return taskRepository.save(task);
+    public TaskResponse createTask(TaskRequest request, Principal principal) {
+        User user = util.getCurrentUser(principal);
+        Task task = util.taskrequestToTask(request);
+        task.setUserId(user.getId());
+        Task savedTask = taskRepository.save(task);
+        log.info("Task {} created by user {}", savedTask.getId(), user.getUsername());
+        return util.taskToTaskResponse(savedTask);
     }
 
-    public Task updateTask(String id, Task taskDetails) {
-        return taskRepository.findById(id).map(task -> {
-            task.setTitle(taskDetails.getTitle());
-            task.setDescription(taskDetails.getDescription());
-            task.setPriority(taskDetails.getPriority());
-            task.setStatus(taskDetails.getStatus());
-            return taskRepository.save(task);
-        }).get();
+    public TaskResponse updateTask(String id, TaskRequest request, Principal principal) {
+        Task task = util.getTask(id);
+        task.setTitle(request.getTitle());
+        task.setDescription(request.getDescription());
+        task.setPriority(request.getPriority());
+        task.setStatus(request.getStatus());
+        return util.taskToTaskResponse(taskRepository.save(task));
     }
 
-    public Task completeTask(String id) {
-        return taskRepository.findById(id).map(task -> {
-            task.setStatus("COMPLETED");
-            return taskRepository.save(task);
-        }).get();
+    public TaskResponse completeTask(String id, Principal principal) {
+        Task task = util.getTask(id);
+        task.setStatus(task.getStatus().equals("COMPLETED")?"PENDING" : "COMPLETED");
+        return util.taskToTaskResponse(taskRepository.save(task));
     }
 
-    public String deleteTask(String id) {
-        Task task = taskRepository.findById(id).get();
-        taskRepository.delete(task);
-        return "Task Deleted";
-    }
-
-    public List<Task> getAllTasks(Principal principal, String priority, String status) {
-        String userId = userRepo.findByUsername(principal.getName()).getId();
+    public Page<TaskResponse> getAllTasks(Principal principal, String priority, String status, Pageable pageable) {
+        User user = util.getCurrentUser(principal);
+        int maxSize = 10;
+        Pageable safePageable = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), maxSize));
+        Page<Task> tasks;
         if (!priority.isBlank() && !status.isBlank()) {
-            return taskRepository.findByUserIdAndPriorityAndStatus(userId, priority, status);
+            tasks = taskRepository.findByUserIdAndPriorityAndStatus(user.getId(), priority, status, safePageable);
         } else if (!priority.isBlank()) {
-            return taskRepository.findByUserIdAndPriority(userId, priority);
+            tasks = taskRepository.findByUserIdAndPriority(user.getId(), priority, safePageable);
         } else if (!status.isBlank()) {
-            return taskRepository.findByUserIdAndStatus(userId, status);
+            tasks = taskRepository.findByUserIdAndStatus(user.getId(), status, safePageable);
         } else {
-            return taskRepository.findByUserId(userId);
+            tasks = taskRepository.findByUserId(user.getId(), safePageable);
         }
+        return util.convertTaskResponse(tasks);
     }
-    
+
 }

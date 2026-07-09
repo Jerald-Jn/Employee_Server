@@ -9,11 +9,10 @@ import java.util.Date;
 @Component
 public class JwtUtils {
 
-    private final byte[] key = "iLoveCoding=javspringboot-react.js".getBytes();
+    private final byte[] key = "If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled.".getBytes();
     private final int jwtExpirationMs = 86400000;
 
-    public String generateToken(String username) {
-        // System.out.println(key);
+    public String generateToken(String username) { 
         return Jwts.builder()
                 .setSubject(username)
                 .setIssuedAt(new Date())

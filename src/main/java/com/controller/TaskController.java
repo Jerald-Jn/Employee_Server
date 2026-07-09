@@ -1,60 +1,48 @@
 package com.controller;
 
+import java.security.Principal;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.model.Task;
+import com.dto.request.TaskRequest;
+import com.dto.response.TaskResponse;
 import com.service.TaskService;
 
-import java.security.Principal;
-import java.util.List;
+import jakarta.validation.Valid;
 
-@RestController()
+@RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    TaskService taskService;
+    private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
         this.taskService = taskService;
     }
 
-    @GetMapping("/")
-	public String hello(){
-		return "hello";
-	}
-
-    @PostMapping
-    public ResponseEntity<Task> createTask(@RequestBody Task task, Principal principal) {
-        try {
-            return ResponseEntity.ok(taskService.createTask(task, principal));
-        } catch (Exception e) {
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
+    @PostMapping()
+    public ResponseEntity<TaskResponse> createTask(@Valid @RequestBody TaskRequest request, Principal principal) {
+        TaskResponse response = taskService.createTask(request, principal);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Get All Tasks with Pagination & Filtering
     @GetMapping()
-    public ResponseEntity<List<Task>> getAllTasks(Principal principal, @RequestParam(required = false) String priority, @RequestParam(required = false) String status) {
-        return ResponseEntity.ok(taskService.getAllTasks(principal,priority,status));
+    public ResponseEntity<Page<TaskResponse>> getAllTasks(Principal principal, @RequestParam(defaultValue = "") String priority, @RequestParam(defaultValue = "") String status, Pageable pageable) {
+        return ResponseEntity.ok(taskService.getAllTasks(principal, priority, status, pageable));
     }
 
-    // Update Task
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable String id, @RequestBody Task taskDetails) {
-        return ResponseEntity.ok(taskService.updateTask(id,taskDetails));
+    public ResponseEntity<TaskResponse> updateTask(@PathVariable String id, @Valid @RequestBody TaskRequest request, Principal principal) {
+        return ResponseEntity.ok(taskService.updateTask(id, request, principal));
     }
 
-    // Mark Task as Completed
     @PatchMapping("/{id}")
-    public ResponseEntity<Task> completeTask(@PathVariable String id) {
-        return ResponseEntity.ok(taskService.completeTask(id));
+    public ResponseEntity<TaskResponse> completeTask(@PathVariable String id, Principal principal) {
+        return ResponseEntity.ok(taskService.completeTask(id, principal));
     }
-
-    // Delete Task
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteTask(@PathVariable String id) {
-        return new ResponseEntity(taskService.deleteTask(id),HttpStatus.ACCEPTED);
-    }
+    
 }

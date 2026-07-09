@@ -1,16 +1,23 @@
 package com.service;
 
-import java.util.List;
+import java.util.Optional;
 
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+// import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.auth.JwtUtils;
+import com.dto.request.LoginRequest;
+import com.dto.request.UserRequest;
+import com.dto.response.LoginResponse;
+import com.dto.response.UserResponse;
+import com.exception.CustomRunTimeException;
 import com.model.User;
 import com.repository.UserRepo;
+import com.util.Util;
 
 @Service
 public class UserService {
@@ -18,39 +25,36 @@ public class UserService {
     AuthenticationManager authenticationManager;
     JwtUtils jwtUtils;
     UserRepo userRepo;
-    BCryptPasswordEncoder bCryptPasswordEncoder;
+    Util util;
 
-    UserService(AuthenticationManager authenticationManager, JwtUtils jwtUtils, UserRepo userRepo,
-            BCryptPasswordEncoder bCryptPasswordEncoder) {
+    UserService(AuthenticationManager authenticationManager, JwtUtils jwtUtils, UserRepo userRepo, Util util) {
         this.authenticationManager = authenticationManager;
         this.jwtUtils = jwtUtils;
         this.userRepo = userRepo;
-        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+        this.util = util;
     }
 
-    public String addUser(User user) {
-        List<User> users = userRepo.findAll();
-        for (User tempUser : users) {
-            if (tempUser.getUsername().equals(user.getUsername())) {
-                return user.getUsername() + " is alrady registered";
-            }
+    public UserResponse addUser(UserRequest userRequest) {
+        if(util.valueNotNull(userRequest)) {
+            throw new CustomRunTimeException("Username & Password & Email can't be null");
         }
-        user.setPassword(bCryptPasswordEncoder.encode(user.getPassword()));
-        if (user.getRole() == null || user.getRole().isEmpty()) {
-            user.setRole("ROLE_USER");
+        Optional<User> temp_user = userRepo.findByUsername(userRequest.getUsername());
+        if (temp_user.isPresent()) {
+            throw new BadCredentialsException("Username already exists");
         }
+        userRequest.setRole("ROLE_USER");
+        User user = util.userRequestToUser(userRequest);
         user = userRepo.save(user);
-        return user.getUsername() + " registered";
+        return util.userToUserResponse(user);
     }
 
-    public String login(String userName, String password) {
+    public LoginResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager
-                .authenticate(new UsernamePasswordAuthenticationToken(userName, password));
-        if (authentication.isAuthenticated()) {
-            String token = jwtUtils.generateToken(userName);
-            return token;
-        } else {
-            return "Invalid credentials";
+                .authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        if (!authentication.isAuthenticated()) {
+            throw new BadCredentialsException("Invalid username or password");
         }
+        String token = jwtUtils.generateToken(request.getUsername());
+        return util.convertLoginResponse(request, token);
     }
 }

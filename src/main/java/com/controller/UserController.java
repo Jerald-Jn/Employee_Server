@@ -8,9 +8,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.model.User;
+import com.dto.request.LoginRequest;
+import com.dto.request.UserRequest;
+import com.dto.response.LoginResponse;
 import com.service.UserService;
-import com.util.UserRequest;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/user")
@@ -24,25 +27,17 @@ public class UserController {
 
 	@GetMapping
 	public String hello() {
-		return "hello";
+		return "Welcome";
 	}
 
 	@PostMapping("/register")
-	public ResponseEntity<String> addUser(@RequestBody User user) throws Exception {
-		try {
-			return new ResponseEntity<>(userService.addUser(user), HttpStatus.ACCEPTED);
-		} catch (Exception e) {
-			System.out.println(e.getMessage());
-		}
-		return new ResponseEntity<>("", HttpStatus.BAD_REQUEST);
+	public ResponseEntity<?> addUser( @Valid @RequestBody UserRequest userRequest) {
+			return new ResponseEntity<>(userService.addUser(userRequest), HttpStatus.ACCEPTED);
 	}
 
 	@PostMapping("/login")
-	public ResponseEntity<String> login(@RequestBody UserRequest user) {
-		try {
-			return new ResponseEntity<>(userService.login(user.getUsername(), user.getPassword()), HttpStatus.ACCEPTED);
-		} catch (Exception e) {
-			return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
-		}
+	public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+		return ResponseEntity.ok(userService.login(request));
 	}
+
 }

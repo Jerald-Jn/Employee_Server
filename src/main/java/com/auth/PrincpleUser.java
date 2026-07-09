@@ -1,5 +1,7 @@
 package com.auth;
 
+import java.util.Optional;
+
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -19,9 +21,9 @@ public class PrincpleUser implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepo.findByUsername(username);
-        if (user != null) {
-            return new UserDetailsTemp(user);
+        Optional<User> user = userRepo.findByUsername(username);
+        if (user.isPresent()) {
+            return new UserDetailsTemp(user.get());
         }
         return null;
     }

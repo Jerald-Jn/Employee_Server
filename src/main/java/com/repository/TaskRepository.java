@@ -1,17 +1,18 @@
 package com.repository;
 
-import java.util.List;
 
-// import org.springframework.data.domain.List;
-// import org.springframework.data.domain.Listable;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import com.model.Task;
 
-public interface TaskRepository extends MongoRepository<Task, String> 
+@Repository
+public interface TaskRepository extends JpaRepository<Task, String> 
     {
-    List<Task> findByUserIdAndPriorityAndStatus(String userId, String priority, String status);
-    List<Task> findByUserIdAndPriority(String userId, String priority);
-    List<Task> findByUserIdAndStatus(String userId, String status);
-    List<Task> findByUserId(String userId);
+    Page<Task> findByUserIdAndPriorityAndStatus(int userId, String priority, String status,Pageable pageable);
+    Page<Task> findByUserIdAndPriority(int userId, String priority, Pageable pageable);
+    Page<Task> findByUserIdAndStatus(int userId, String status, Pageable pageable);
+    Page<Task> findByUserId(int userId, Pageable pageable);
 }
